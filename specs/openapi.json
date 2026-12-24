@@ -5,7 +5,7 @@
     "version": "1.0",
     "contact": {
       "name": "ClickHouse Support",
-      "url": "https://clickhouse.com/docs/en/cloud/manage/openapi?referrer=openapi-1715060",
+      "url": "https://clickhouse.com/docs/en/cloud/manage/openapi?referrer=openapi-1731224",
       "email": "support@clickhouse.com"
     }
   },
@@ -4560,6 +4560,365 @@
         ],
         "tags": [
           "Prometheus"
+        ]
+      }
+    },
+    "/v1/organizations/{organizationId}/services/{serviceId}/crossRegion": {
+      "get": {
+        "summary": "Get cross-region replication status",
+        "description": "**Disclaimer:** This beta endpoint is evolving; the API contract may change. <br /><br /> Returns the cross-region replication status of a service: which region serves traffic, the failover status, and the endpoints of each region. Returns 404 for a service without cross-region replication.",
+        "operationId": "instanceCrossRegionGet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "description": "ID of the organization that owns the service.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "serviceId",
+            "description": "ID of the service with cross-region replication.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "number",
+                      "description": "HTTP status code.",
+                      "example": 200
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/ServiceCrossRegion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request cannot be processed due to a client error. Please verify your request parameters and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "number",
+                      "description": "HTTP status code.",
+                      "example": 400
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The service does not exist or has no cross-region replication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code.",
+                      "example": 404
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal server error has occurred. If this issue persists, please contact ClickHouse Cloud support for assistance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code.",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "basicAuth": [
+              "control-plane:service:view"
+            ]
+          }
+        ],
+        "tags": [
+          "Service"
+        ],
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "after"
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Trigger cross-region failover or recovery",
+        "description": "**Disclaimer:** This beta endpoint is evolving; the API contract may change. <br /><br /> Moves a cross-region service between its regions. `failover` moves traffic to the secondary region and is accepted while the primary region serves traffic (`failoverStatus` is `not_in_failover_recovery`). `recovery` moves traffic back to the primary region and is accepted once a failover has completed (`failoverStatus` is `failover_complete`). Both commands return as soon as the move starts, with `failoverStatus` set to the in-progress value and no `activeRegion`; poll the \"Get cross-region replication status\" endpoint (`GET …/crossRegion`) until `failoverStatus` settles. A 500 means the data plane did not accept the command or the status could not be read afterwards; the move may still have started, so read the status before retrying. The move takes minutes, and clients that use regional hostnames must reconnect to the new active region. Requires the `control-plane:service:manage` permission on the service and may only be used on the primary service of a warehouse.",
+        "operationId": "instanceCrossRegionUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "description": "ID of the organization that owns the service.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "serviceId",
+            "description": "ID of the service with cross-region replication.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceCrossRegionPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "number",
+                      "description": "HTTP status code.",
+                      "example": 200
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/ServiceCrossRegion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request cannot be processed due to a client error. Please verify your request parameters and try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "number",
+                      "description": "HTTP status code.",
+                      "example": 400
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The command is not allowed: the service is not the primary service of its warehouse, or the request used an MCP token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code.",
+                      "example": 403
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The service does not exist or has no cross-region replication.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code.",
+                      "example": 404
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The service is not in a state that accepts the command, for example a failover while a failover or recovery is already in progress, or the data plane reported a conflicting state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code.",
+                      "example": 409
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An internal server error has occurred. If this issue persists, please contact ClickHouse Cloud support for assistance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "integer",
+                      "description": "HTTP status code.",
+                      "example": 500
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Detailed error description."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Unique id assigned to every request. UUIDv4",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "basicAuth": [
+              "control-plane:service:manage"
+            ]
+          }
+        ],
+        "tags": [
+          "Service"
+        ],
+        "x-badges": [
+          {
+            "name": "Beta",
+            "position": "after"
+          }
         ]
       }
     },
@@ -52641,6 +53000,54 @@
           }
         }
       },
+      "ServiceCrossRegionRegion": {
+        "properties": {
+          "region": {
+            "description": "Region ID.",
+            "type": "string",
+            "example": "us-east-1"
+          },
+          "role": {
+            "description": "Role of the region in the replication pair. One of 'primary', 'secondary'. The primary region is where the service was created; the secondary region takes over on failover. New values may be added over time.",
+            "type": "string",
+            "example": "primary"
+          },
+          "endpoints": {
+            "type": "array",
+            "description": "Endpoints that connect to the service in this region. Each region keeps its own hostnames; the region named by `activeRegion` answers queries.",
+            "items": {
+              "$ref": "#/components/schemas/ServiceEndpoint"
+            }
+          }
+        }
+      },
+      "ServiceCrossRegion": {
+        "properties": {
+          "failoverStatus": {
+            "description": "Failover status of the service; with `activeRegion`, authoritative for which region serves traffic and whether a move has settled. One of 'not_in_failover_recovery', 'failover_in_progress', 'failover_complete', 'recovery_in_progress'. `not_in_failover_recovery`: the primary region serves traffic. `failover_complete`: the secondary region serves traffic. `failover_in_progress` and `recovery_in_progress`: traffic is moving. New values may be added over time.",
+            "type": "string",
+            "example": "not_in_failover_recovery"
+          },
+          "activeRegion": {
+            "description": "ID of the region serving traffic, derived from `failoverStatus`. Absent while a failover or recovery is in progress.",
+            "type": "string",
+            "example": "us-east-1"
+          },
+          "lastFailoverAt": {
+            "description": "Timestamp of the most recent completed failover or recovery. Absent until a failover has happened. ISO-8601.",
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-03-26T20:51:16Z"
+          },
+          "regions": {
+            "type": "array",
+            "description": "The primary and secondary regions of the service, with their roles and endpoints.",
+            "items": {
+              "$ref": "#/components/schemas/ServiceCrossRegionRegion"
+            }
+          }
+        }
+      },
       "WarehouseSettings": {
         "properties": {
           "releaseChannel": {
@@ -57262,6 +57669,21 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "ServiceCrossRegionPatchRequest": {
+        "properties": {
+          "command": {
+            "description": "Command to run: 'failover', 'recovery'.",
+            "type": "string",
+            "enum": [
+              "failover",
+              "recovery"
+            ]
+          }
+        },
+        "required": [
+          "command"
         ]
       },
       "ServiceClickhouseSettingsPatchRequest": {
